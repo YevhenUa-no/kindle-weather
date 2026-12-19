@@ -44,13 +44,21 @@ jobs:
       - name: Render city images
         run: npm run build
 
+      # If someone pushed while this run was working, take their commits first
+      # (up to 3 tries). A failure here must not stop the images from publishing.
       - name: Save history
+        continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/history.json
-          git diff --cached --quiet || git commit -m "Update weather history [skip ci]"
-          git push
+          git diff --cached --quiet && exit 0
+          git commit -m "Update weather history [skip ci]"
+          for i in 1 2 3; do
+            git pull --rebase -q && git push -q && exit 0
+            sleep 5
+          done
+          exit 1
 
       - uses: actions/upload-pages-artifact@v5
         with:
