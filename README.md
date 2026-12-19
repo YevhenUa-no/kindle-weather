@@ -16,6 +16,11 @@ API is only asked again after its `Expires` time, as the
 
 Forecast from Yr, delivered by the Norwegian Meteorological Institute and NRK.
 
+## Kindle
+
+The Kindle side (Start/Stop Weather scriptlets and the dashboard script) is in
+[`kindle/`](kindle/README.md), with install, use, stop and uninstall instructions.
+
 ## Run locally
 
 ```
