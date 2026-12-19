@@ -145,8 +145,13 @@ export function buildModel(city, forecast, now = new Date()) {
     const when = new Date(e.time);
     const L = local(when);
     if (L.key <= todayKey) continue;
-    const day = byDay.get(L.key) || { key: L.key, weekday: L.weekday, temps: [], mm: 0, symbol: null, symbolDist: 99 };
-    day.temps.push(e.data.instant.details.air_temperature);
+    const day = byDay.get(L.key) || { key: L.key, weekday: L.weekday, temps: [], mm: 0, symbol: null, symbolDist: 99, wind: 0, windDir: null };
+    const det = e.data.instant.details;
+    day.temps.push(det.air_temperature);
+    if (det.wind_speed >= day.wind) {
+      day.wind = det.wind_speed;
+      day.windDir = det.wind_from_direction;
+    }
     const step = (Date.parse(ts[k + 1].time) - when.getTime()) / 3600000;
     if (step <= 1 && precip1(e) != null) day.mm += precip1(e);
     else if (e.data.next_6_hours?.details?.precipitation_amount != null) day.mm += e.data.next_6_hours.details.precipitation_amount * Math.min(step, 6) / 6;
@@ -161,7 +166,7 @@ export function buildModel(city, forecast, now = new Date()) {
   }
   const days = [...byDay.values()]
     .filter((x) => x.temps.length >= 3)
-    .slice(0, 4)
+    .slice(0, 6)
     .map((x) => ({
       weekday: x.weekday,
       // A dry-looking symbol on a day with ≥1 mm still gets a rain/snow icon.
@@ -169,6 +174,8 @@ export function buildModel(city, forecast, now = new Date()) {
       high: round(Math.max(...x.temps)),
       low: round(Math.min(...x.temps)),
       mm: Math.round(x.mm * 10) / 10,
+      wind: Math.round(x.wind),
+      windDir: compass(x.windDir),
     }));
 
   const nowL = local(now);

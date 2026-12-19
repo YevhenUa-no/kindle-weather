@@ -37,12 +37,16 @@ for (const city of CITIES.filter((c) => !onlyCity || c.id === onlyCity)) {
     const { data, source } = await fetchForecast(city, cacheDir);
     const m = buildModel(city, data, now);
 
+    let cmp = null;
     if (flag('--fake-yesterday')) {
-      m.yesterday = compare({ [city.id]: [{ t: new Date(now - 24 * 3600e3).toISOString(), temp: m.temp + 2.3 }] }, city.id, m.temp, now);
+      cmp = compare({ [city.id]: [{ t: new Date(now - 24 * 3600e3).toISOString(), temp: m.temp + 2.3 }] }, city.id, m.temp, now);
     } else if (useHistory) {
-      m.yesterday = compare(history, city.id, m.temp, now);
+      cmp = compare(history, city.id, m.temp, now);
       record(history, city.id, m.temp, now);
     }
+
+    m.yesterday = cmp?.text ?? null;
+    m.delta = cmp ? cmp.diff : null;
 
     await page.setContent(renderHtml(m, root), { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);

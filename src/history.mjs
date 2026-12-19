@@ -24,7 +24,8 @@ export function record(history, cityId, temp, now = new Date()) {
   history[cityId] = list;
 }
 
-// Returns e.g. "2° colder than yesterday", or null when there is no reading from ~24 h ago.
+// Returns { text: "2° colder than yesterday", diff: -2.3 }, or null when there is
+// no reading from ~24 h ago.
 export function compare(history, cityId, temp, now = new Date()) {
   const target = now.getTime() - 24 * H;
   let best = null;
@@ -34,7 +35,7 @@ export function compare(history, cityId, temp, now = new Date()) {
   }
   if (!best) return null;
   const diff = temp - best.temp;
-  if (Math.abs(diff) < 1) return 'same as yesterday';
+  if (Math.abs(diff) < 1) return { text: 'same as yesterday', diff: 0 };
   const n = Math.round(Math.abs(diff));
-  return `${n}° ${diff < 0 ? 'colder' : 'warmer'} than yesterday`;
+  return { text: `${n}° ${diff < 0 ? 'colder' : 'warmer'} than yesterday`, diff: Math.sign(diff) * n };
 }
