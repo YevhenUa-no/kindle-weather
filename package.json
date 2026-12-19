@@ -1,0 +1,17 @@
+{
+  "name": "kindle-weather",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Renders Yr / MET Norway forecasts as 1072x1448 greyscale PNGs for a Kindle Paperwhite.",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "preview": "node src/build.mjs --no-history --fake-yesterday"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "playwright": "^1.66.1",
+    "sharp": "^0.35.6"
+  }
+}
