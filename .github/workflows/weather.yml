@@ -9,6 +9,7 @@ permissions:
   contents: write   # commit data/history.json
   pages: write
   id-token: write
+  actions: write    # start the next run (see the last step)
 
 concurrency:
   group: weather
@@ -17,6 +18,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 50
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
@@ -76,3 +78,24 @@ jobs:
       - id: deploy_retry
         if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
+
+      # GitHub's own schedule (above) is unreliable on free accounts: it often
+      # runs only every 3-6 hours. So each run waits for the next :07 or :37
+      # and starts the next run itself. The schedule stays as a backup that
+      # restarts this chain if it ever breaks. Only one chain runs: if another
+      # run is already waiting, this one does not start a new one.
+      - name: Start the next run at :07 or :37
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          now=$(date +%s)
+          next=$(( (now - 420) / 1800 * 1800 + 1800 + 420 ))
+          [ $((next - now)) -lt 300 ] && next=$((next + 1800))
+          echo "next run at $(date -u -d @$next +%H:%M) UTC"
+          sleep $((next - now))
+          others=$(gh run list --workflow weather.yml --limit 20 --json databaseId,status \
+            --jq "[.[] | select(.databaseId != ${{ github.run_id }} and .status != \"completed\")] | length")
+          if [ "$others" -gt 0 ]; then echo "another run is already waiting"; exit 0; fi
+          gh workflow run weather.yml --ref main
